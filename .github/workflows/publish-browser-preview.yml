@@ -1,0 +1,49 @@
+name: Publish browser preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@1f0c5cde4bc74cd7e1254d0cb4de8d49e9068c7d
+      - name: Verify and unpack the browser preview
+        run: |
+          echo '2eb811601b8a0a05d6fbb99301ac1ec7405d15f297262e77f41764504f374a2a  Glutkern-7.1-Preview-Web.zip' | sha256sum -c -
+          python3 - <<'PY'
+          import pathlib, zipfile
+          allowed = {'index.html','index.js','index.pck','index.wasm','index.png','index.audio.position.worklet.js','index.audio.worklet.js','gyro-input.js','iphone-home.css','iphone-stability.js','iphone-viewport.js','kishi-sample-guard.js','THIRD_PARTY.md','GODOT-NOTICES.txt','LICENSE-MIT.txt','LICENSE-SCOPE.md','README.md','FRAMES.tsv'}
+          root = pathlib.Path('site')
+          root.mkdir()
+          with zipfile.ZipFile('Glutkern-7.1-Preview-Web.zip') as archive:
+              assert archive.testzip() is None
+              assert allowed <= set(archive.namelist())
+              for name in sorted(allowed):
+                  (root / name).write_bytes(archive.read(name))
+          (root / '.nojekyll').write_text('')
+          PY
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+        with:
+          path: site
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy reviewed preview
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
