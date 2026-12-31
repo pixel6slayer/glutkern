@@ -1,0 +1,40 @@
+shader_type sky;
+#include "res://noise.gdshaderinc"
+uniform vec3 sun_axis=vec3(.02,.4,-1.);
+uniform vec3 ember=vec3(1.,.32,.048);
+uniform vec3 ash=vec3(.03,.13,.23);
+uniform float radius=.136;
+uniform float time_scale=1.;
+void sky(){
+ vec3 d=normalize(EYEDIR);
+ vec3 sun=normalize(sun_axis);
+ vec2 p=vec2(atan(d.x,-d.z),asin(clamp(d.y,-1.,1.)));
+ float k=TIME*.022*time_scale;
+ vec2 pix=floor(p*490.)/490.;
+ vec2 f=pix*vec2(3.8,9.)+vec2(-k,1.3);
+ float r=length(d-sun);
+ float h=max(.0,d.y);
+ vec3 space=vec3(.002,.004,.014);
+ vec3 c=mix(ash*.86,space,smoothstep(.04,.94,h));
+ float storm=turbulence(f);
+ float streak=turbulence(f*vec2(2.0,2.1)+vec2(-.2*k,.47)+storm*2.);
+ float ray=atan(d.x-sun.x+.00001,d.y-sun.y);
+ float ring=r-radius;
+ float lines=.18+.5*cells(vec2(ray*15.,k*2.))+.4*cells(vec2(ray*92.,-k*4.));
+ float corona=exp(-abs(ring)*10.)*lines;
+ c=mix(c,ember*.9,exp(-abs(d.y-.12)*6.5));
+ c*=.47+storm*.72;
+ c+=ember*(.4+lines)*exp(-r*3.1);
+ c+=vec3(.4,.7,1.)*step(.998,hash2(floor(pix*355.)))*smoothstep(.24,.65,h);
+ c+=ember*(corona*1.35+.47*exp(-abs(ring)*3.));
+ vec3 wrath=vec3(.001,.002,.006)+ash*.048*pow(min(1.,r/radius),3.);
+ c=mix(wrath,c,smoothstep(-.001,.001,ring));
+ c+=mix(ember,vec3(1.),.18)*(exp(-abs(ring)*155.)*(3.+lines*4.)+8.*exp(-abs(ring)*532.));
+ float clouds=smoothstep(.37,.73,storm*.57+streak*.56);
+ vec3 vapor=mix(ash*.028,ash*.45,.45*storm+.16);
+ vapor=mix(vapor,ember*.37,clamp(.65-d.y,0.,1.));
+ vapor+=ember*(.08+corona*2.)*(1.-smoothstep(.24,.84,clouds))*.54;
+ c=mix(c,vapor,clamp(clouds*1.35,0.,.94)*smoothstep(-.04,.10,ring+storm*.066));
+ c+=.055*ember*max(.0,.27-h)*8.;
+ COLOR=c;
+}

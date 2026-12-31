@@ -1,0 +1,163 @@
+--- a/Source/web/shell.html
++++ b/Source/web/shell.html
+@@ -14,2 +14,6 @@
+ <style>
++html:lang(de) .only-en,html:lang(en) .only-de{display:none}
++#pack-note{font-size:12px;line-height:1.35;grid-column:1/-1;color:#dfdacf}
++#pack-note a{color:#ffd39e}
++
+ :root{color:#fff1d9;background:#090e15;font:16px system-ui,sans-serif}
+@@ -100,3 +104,3 @@
+ <div id="safe-readout" aria-hidden="true"></div>
+-<canvas id="canvas" tabindex="0" data-aria="web.surface" aria-label="Glutkern game canvas"></canvas>
++<canvas id="canvas" tabindex="0" data-aria="web.surface" aria-label="Glutkern game canvas"></canvas><div id="mouse-tip" hidden style="position:absolute;z-index:10;bottom:15%;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;color:white;background:#10151be6;padding:6px 12px;font-size:14px"></div>
+ <section id="launch">
+@@ -112,2 +116,3 @@
+ <button type="button" id="start" disabled data-ui="web.start">Load game</button>
++<div id="pack-note"><span class="only-en">Core only · Hell on Earth excluded · reduced effects</span><span class="only-de">Nur Kernspiel · ohne Hell on Earth · reduzierte Effekte</span><br><a href="THIRD_PARTY.md" target="_blank" rel="noopener">Credits · Hab4n · Ordealland 1.3.3</a></div>
+ <details id="gyro-launch"><summary data-ui="web.gyro"></summary>
+@@ -467,2 +472,40 @@
+ const isMobile=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
++// Godot asks during a later animation frame. A native lock must originate in the canvas gesture.
++function bindMouse(canvas){
++ const lock=canvas.requestPointerLock?.bind(canvas);
++ if(!lock)return;
++ let menu=true, pending=false, inFlight=false;
++ const tip=document.getElementById('mouse-tip');
++ function update(){
++   tip.hidden=menu||!pending||document.pointerLockElement===canvas;
++   tip.textContent=document.documentElement.lang==='de'?'Zum Umsehen ins Spiel klicken':'Click the game to capture the mouse';
++ }
++ const prior=window.GlutGyro.setMenu;
++ window.GlutGyro.setMenu=function(open){
++   menu=!!open;
++   pending=!menu&&!isMobile&&document.pointerLockElement!==canvas;
++   update();
++   return prior.call(this,open);
++ };
++ // Never pretend that the browser granted a lock. Godot queries pointerLockElement.
++ canvas.requestPointerLock=()=>{
++   if(!inFlight&&!menu&&!isMobile){pending=true;update()}
++ };
++ function changed(){
++   inFlight=false;
++   pending=!menu&&!isMobile&&document.pointerLockElement!==canvas;
++   update();
++ }
++ document.addEventListener('pointerlockchange',changed);
++ document.addEventListener('pointerlockerror',changed);
++ canvas.addEventListener('mousedown',event=>{
++   if(menu||!pending||inFlight||!event.isTrusted||event.button!==0||document.pointerLockElement===canvas)return;
++   event.stopImmediatePropagation();
++   canvas.focus({preventScroll:true});
++   inFlight=true;
++   try{const task=lock();if(task?.catch)task.catch(changed)}catch{changed()}
++ },true);
++}
++
++bindMouse(canvas);
+ let store=null;
+--- a/Web/MANIFEST.tsv
++++ b/Web/MANIFEST.tsv
+@@ -3,6 +3,6 @@
+ a48d26ee326ff15beb8db51e0a1e525aa1f8a4cf428f1e3b3154b7792c48d1da	bdb965d8	100644	87742	GODOT-NOTICES.txt
+-f030da5bd32e7b42014476095c2e7bf93a546ab93b8897b273410cca442d6783	67d1f399	100644	153606	ORIGINS.tsv
++63c69bc7a2c9596bb0dae39687eab8e99b69c23554c762fb392c553e36a63fd2	23b458d5	100644	153638	ORIGINS.tsv
+ dd424b581a3b95c2929c8eb8935128286bc21ce32faf3d6030f49c297b6b50a2	b1c1d415	100644	77274	PCK.tsv
+-729795bdf9fc9c1eed3554d0febf09cfb68891357d9ac7f6dedfcada408bcb7d	f6ba8be6	100644	4973	README.md
+-bcf4c442d6b2036f15264175a331fc30470b0d9e920ab4a99b3a4fbc28fe7494	644170f9	100644	3748	RUNTIME.tsv
++f54247beaf6e96d849c61ea128e460e274ee6b4cb7b0eae13fc56b0c73e342a2	29823d2d	100644	4998	README.md
++da3d8b7d4e531d18281c683ff7199b0ef437e9358f99132ecd55d79b33c75ff8	41c49b1c	100644	3812	RUNTIME.tsv
+ e9c41851ac564738753dc085fe73e8d3bd7d8e936dd32f7e098ad4092cc3bd9b	14851e38	100644	3639	THIRD_PARTY.md
+@@ -11,4 +11,4 @@
+ 5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3	3749fc87	100644	7298	index.audio.worklet.js
+-7a0ee0b53abf3b92ffe3a7179b1c94883c8c5b899f42f2d6c964fd201c9611f5	22b733c6	100644	28229	index.html
+-c430d0e8fbfdbb756b1809ef7b5bb5a3131325ed100bd23c8ff9f353129bbd16	b207e80f	100644	282807	index.js
++f868fc37869af958a27353f40aa00f736e474e321a092f695d725f2a5e2a9b96	af55b5f4	100644	30411	index.html
++1409ebb0fcbc8a00c21f49488a41a3b6cb44da6c72b83807e261de0ba64c2e7b	1df0783c	100644	282907	index.js
+ da18f7fa1c54be28584aa0f639819e68e775f58575f56871fc5044c42d3733e9	8d0a95fb	100644	9790392	index.pck
+--- a/Web/ORIGINS.tsv
++++ b/Web/ORIGINS.tsv
+@@ -704,2 +704,2 @@
+ web/kishi-sample-guard.js	3270	0o100644	04b67c0ee46a16ee8f2e7ae1a747f32bb74675e932934f2f86f2d8a1016faec6	54a5a815	-	Glutkern I63 / local browser adapter	project-HOLD	-/-
+-web/shell.html	28006	0o100644	b152ef94b11f7535fd6d71fb514d70c20edac22ae6ff04da40d48926ae0fdca7	4b52a6ad	d046958fddc55a50f51954caf64ff6d8e80df1e65baa3d91dacd00bb66c1be9d	Glutkern I63 / A48 A52 A53 shell, direct WASM	project-HOLD	review/hold
++web/shell.html	30188	0o100644	b38fd67bfbd6e583304ab23299f998604fd55bb33356be7fda565fd96c8ae0e6	51352f4c	d046958fddc55a50f51954caf64ff6d8e80df1e65baa3d91dacd00bb66c1be9d	Glutkern I63 / A48 A52 A53 shell, direct WASM + A54 WebKit and launch adapter	project-HOLD	review/hold
+--- a/Web/README.md
++++ b/Web/README.md
+@@ -1,2 +1,2 @@
+-# Glutkern Core 7.1 · A53 private release candidate
++# Glutkern Core 7.1 · A54 Web private release candidate
+ 
+@@ -12,3 +12,3 @@
+ - **Desktop** — Choose the IWAD in the game or drop it onto the file picker. An adjacent DOOM2.WAD is also detected on startup. A command line alternative is `./Glutkern.x86_64 -- --wad "/path/to/DOOM2.WAD"`. The optional old local graphics pack is unnecessary.
+-- **Web · experimental** — Run `python3 -m http.server 8080 --bind 127.0.0.1` in the extracted folder containing index.html. Open `http://127.0.0.1:8080/`. Keep the WAD outside the served tree, choose it with **Choose file**, then select **Load game**. The browser reads up to 32 MiB locally into the engine's virtual filesystem. Choose it again on reload. Saves and language depend on storage for that browser origin. No server upload or PWA installation is required. Use WebGL2 and WebAssembly. WebKitGTK reached gameplay and pause, with framebuffer blit errors and a pointer-lock refusal after keyboard activation. A click inside the canvas requests capture again. Mouse recovery, visual accuracy, mobile controls and browser performance remain unverified.
++- **Web · experimental** — Run `python3 -m http.server 8080 --bind 127.0.0.1` in the extracted folder containing index.html. Open `http://127.0.0.1:8080/`. Keep the WAD outside the served tree, choose it with **Choose file**, then select **Load game**. The browser reads up to 32 MiB locally into the engine's virtual filesystem. Choose it again on reload. Saves and language depend on storage for that browser origin. No server upload or PWA installation is required. Use WebGL2 and WebAssembly. After a keyboard start, click the canvas to capture the mouse. Escape opens pause. This browser candidate excludes Hell on Earth and reduces effects. See THIRD_PARTY.md for Hab4n credits. The A54 Web delta applies after the A53 sealed build. Browser and hardware coverage is limited.
+ 
+--- a/Web/RUNTIME.tsv
++++ b/Web/RUNTIME.tsv
+@@ -14,4 +14,4 @@
+ web/index.audio.worklet.js	0o100644	7298	5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3	3749fc87	Godot 4.8 official web_nothreads runtime
+-web/index.html	0o100644	28229	7a0ee0b53abf3b92ffe3a7179b1c94883c8c5b899f42f2d6c964fd201c9611f5	22b733c6	A52 shell + A53 local loader / Godot export
+-web/index.js	0o100644	282807	c430d0e8fbfdbb756b1809ef7b5bb5a3131325ed100bd23c8ff9f353129bbd16	b207e80f	Godot 4.8 official web_nothreads runtime
++web/index.html	0o100644	30411	f868fc37869af958a27353f40aa00f736e474e321a092f695d725f2a5e2a9b96	af55b5f4	A52 shell + A53 local loader / Godot export + A54 WebKit and launch adapter
++web/index.js	0o100644	282907	1409ebb0fcbc8a00c21f49488a41a3b6cb44da6c72b83807e261de0ba64c2e7b	1df0783c	Godot 4.8 official web_nothreads runtime + A54 WebKit and launch adapter
+ web/index.pck	0o100644	9790392	da18f7fa1c54be28584aa0f639819e68e775f58575f56871fc5044c42d3733e9	8d0a95fb	PCK inventory
+--- a/Web/index.html
++++ b/Web/index.html
+@@ -14,2 +14,6 @@
+ <style>
++html:lang(de) .only-en,html:lang(en) .only-de{display:none}
++#pack-note{font-size:12px;line-height:1.35;grid-column:1/-1;color:#dfdacf}
++#pack-note a{color:#ffd39e}
++
+ :root{color:#fff1d9;background:#090e15;font:16px system-ui,sans-serif}
+@@ -100,3 +104,3 @@
+ <div id="safe-readout" aria-hidden="true"></div>
+-<canvas id="canvas" tabindex="0" data-aria="web.surface" aria-label="Glutkern game canvas"></canvas>
++<canvas id="canvas" tabindex="0" data-aria="web.surface" aria-label="Glutkern game canvas"></canvas><div id="mouse-tip" hidden style="position:absolute;z-index:10;bottom:15%;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;color:white;background:#10151be6;padding:6px 12px;font-size:14px"></div>
+ <section id="launch">
+@@ -112,2 +116,3 @@
+ <button type="button" id="start" disabled data-ui="web.start">Load game</button>
++<div id="pack-note"><span class="only-en">Core only · Hell on Earth excluded · reduced effects</span><span class="only-de">Nur Kernspiel · ohne Hell on Earth · reduzierte Effekte</span><br><a href="THIRD_PARTY.md" target="_blank" rel="noopener">Credits · Hab4n · Ordealland 1.3.3</a></div>
+ <details id="gyro-launch"><summary data-ui="web.gyro"></summary>
+@@ -467,2 +472,40 @@
+ const isMobile=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
++// Godot asks during a later animation frame. A native lock must originate in the canvas gesture.
++function bindMouse(canvas){
++ const lock=canvas.requestPointerLock?.bind(canvas);
++ if(!lock)return;
++ let menu=true, pending=false, inFlight=false;
++ const tip=document.getElementById('mouse-tip');
++ function update(){
++   tip.hidden=menu||!pending||document.pointerLockElement===canvas;
++   tip.textContent=document.documentElement.lang==='de'?'Zum Umsehen ins Spiel klicken':'Click the game to capture the mouse';
++ }
++ const prior=window.GlutGyro.setMenu;
++ window.GlutGyro.setMenu=function(open){
++   menu=!!open;
++   pending=!menu&&!isMobile&&document.pointerLockElement!==canvas;
++   update();
++   return prior.call(this,open);
++ };
++ // Never pretend that the browser granted a lock. Godot queries pointerLockElement.
++ canvas.requestPointerLock=()=>{
++   if(!inFlight&&!menu&&!isMobile){pending=true;update()}
++ };
++ function changed(){
++   inFlight=false;
++   pending=!menu&&!isMobile&&document.pointerLockElement!==canvas;
++   update();
++ }
++ document.addEventListener('pointerlockchange',changed);
++ document.addEventListener('pointerlockerror',changed);
++ canvas.addEventListener('mousedown',event=>{
++   if(menu||!pending||inFlight||!event.isTrusted||event.button!==0||document.pointerLockElement===canvas)return;
++   event.stopImmediatePropagation();
++   canvas.focus({preventScroll:true});
++   inFlight=true;
++   try{const task=lock();if(task?.catch)task.catch(changed)}catch{changed()}
++ },true);
++}
++
++bindMouse(canvas);
+ let store=null;

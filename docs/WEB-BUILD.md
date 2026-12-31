@@ -1,0 +1,2 @@
+# Browser implementation
+The A53 source is the sealed baseline, and the A54 post-export adapter is preserved in `patches/web-a54/`. The public-ready browser candidate uses the exact A54 PCK, WASM and runtime JS; only title, README, third-party notices and manifest were updated. The A54 patch checks the original input hashes and must be applied to the original A53 export (see its QA.md). Re-exporting the engine requires retesting and updating the patch against the new runtime. Do not distribute any WAD or Eternal data. Browser user selects their own DOOM2.WAD locally.

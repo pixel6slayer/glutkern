@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#11181a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Glutkern">
+<meta name="application-name" content="Glutkern">
+<title>Glutkern Core 7.1 | Private RC</title>
+$GODOT_HEAD_INCLUDE
+<style>
+:root{color:#fff1d9;background:#090e15;font:16px system-ui,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+body{height:100dvh;background:radial-gradient(ellipse at 60% 19%,#491b16 0%,#171619 46%,#081218 88%)}
+.stage{position:fixed;inset:max(0px,env(safe-area-inset-top)) max(0px,env(safe-area-inset-right)) max(0px,env(safe-area-inset-bottom)) max(0px,env(safe-area-inset-left))}
+#canvas{box-sizing:border-box;display:block;width:100%;height:100%;border:0;outline:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;opacity:0}
+body.running #canvas{opacity:1}
+#launch{position:absolute;inset:0;overflow:auto;display:grid;place-items:center;padding:clamp(10px,4vw,36px);background:repeating-linear-gradient(transparent 0 3px,#0002 3px 4px)}
+.panel{width:min(560px,100%);border:0;border-top:4px solid #ff6439;background:#111e29f5;padding:clamp(15px,4vw,34px);box-shadow:0 12px 50px #0008}
+.tag{color:#82e6df;letter-spacing:.18em;font:700 13px ui-monospace,monospace;text-transform:uppercase}
+h1{font-size:clamp(29px,7vw,65px);font-weight:950;letter-spacing:-.07em;margin:4px 0 8px;line-height:1}
+h1 span{color:#ffb55c}
+p{margin:9px 0;color:#e1cbb8}
+button{border:1px solid #ffb55c;border-radius:0;cursor:pointer;background:#ffb55c;color:#090e15;font:800 17px system-ui;padding:12px 24px;min-height:44px}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #82e6df;outline-offset:3px}
+button:disabled{opacity:.55}
+.controls{margin:10px 0 13px;font-size:13px;color:#c5d0d2}
+details{margin-top:12px;font-size:13px}
+summary{cursor:pointer;color:#ecd1b9}
+input[type=file]{display:block;margin:8px 0;width:100%}
+progress{width:100%;accent-color:#ea6e45;margin-top:8px}
+#note{font-size:13px}
+#rotate{display:none;position:absolute;inset:0;background:#111a21ee;place-items:center;text-align:center;padding:30px;font-weight:800;font-size:20px;touch-action:none}
+body.running #launch{display:none}
+@media (pointer:coarse) and (orientation:portrait){body.running #rotate{display:grid}}
+@media (max-height:430px) and (orientation:landscape){#launch{padding:9px 20px}.panel{padding:12px 18px}h1{font-size:37px}.controls{margin:6px 0}p{margin:5px 0}details{margin-top:6px}}
+#gyro-launch{margin:8px 0}
+#gyro-options{font-size:13px;color:#ecd1b9}
+#gyro-options .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#gyro-options input[type=range]{width:105px;accent-color:#ea6e45}
+#gyro-options button,#gyro-menu{font-size:13px;min-height:44px;padding:5px 10px}
+#gyro-menu{position:absolute;top:3px;right:3px;z-index:3}
+#gyro-close{display:none}
+#gyro-options.floating{position:absolute;z-index:4;right:4px;top:49px;max-width:min(360px,calc(100% - 8px));padding:10px;background:#121a20;border:1px solid #a35436;border-radius:4px}
+#gyro-options.floating #gyro-close{display:inline-block}
+@media (pointer:coarse) and (orientation:portrait){#rotate{z-index:5}}
+#launch{isolation:isolate;place-items:safe center;overflow-x:hidden;background:linear-gradient(180deg,#160f18 0%,#772a21 37%,#ed6a34 62%,#21171f 78%,#090c12 90%)}
+#launch::after{position:fixed;inset:0;pointer-events:none;content:"";z-index:-1;background:repeating-linear-gradient(#10081419 0 1px,transparent 1px 4px),radial-gradient(ellipse at 68% 43%,transparent 14%,#10091755 59%,#070917aa)}
+#foundry{position:fixed;inset:0;width:100%;height:100%;z-index:-2;image-rendering:pixelated;pointer-events:none}
+.panel{box-shadow:0 12px 64px #010811ce;border:1px solid #86483a;border-top:3px solid #ff7b37;background:linear-gradient(112deg,#0d131afc 20%,#12141af7);max-width:510px;width:100%;padding:clamp(20px,3vw,34px);position:relative}
+.panel::after{position:absolute;content:"";height:4px;width:62px;background:repeating-linear-gradient(120deg,#fb7d38 0 4px,transparent 4px 7px);bottom:0;right:0}
+.tag{color:#75dfea;font:700 11px ui-monospace,monospace;letter-spacing:.14em}
+h1{font-size:clamp(30px,8.9vw,59px);color:#fff3dd;letter-spacing:-.05em;line-height:1.04;margin:16px 0 4px}
+h1 span{font-size:.51em;letter-spacing:-.04em;color:#ff945a}
+.panel h1+p{font:600 13px ui-monospace,monospace;color:#fbb68a;line-height:1.5;margin:8px 0 15px}
+.panel label[for=wad]{display:block;border-top:1px solid #52606875;padding-top:16px;margin-top:18px;font-size:15px}
+.controls{font-size:14px;line-height:1.55;color:#bbc8d0}
+#wad{font:14px system-ui;color:#bdc9d1}
+#wad::file-selector-button{font:700 14px system-ui;color:#fff4e8;padding:10px 16px;margin:2px 12px 2px 0;background:#263743;border:1px solid #738894;border-radius:2px}
+#start{width:100%;background:#c64616;border:1px solid #ff9863;text-transform:uppercase;letter-spacing:.085em;border-radius:2px}
+#start:disabled{background:#242a32;color:#9eabb2;border-color:#404854;opacity:1}
+#gyro-launch{margin:14px 0 0}
+#gyro-launch summary{min-height:22px;font-size:14px;color:#92d8e6}
+#gyro-menu{background:#14202b;border-color:#69bdcc;color:#c5eef0}
+@media(min-width:950px) and (min-height:540px){#launch{justify-items:start;padding-left:9vw}}
+@media(max-height:540px) and (orientation:landscape){
+ #launch{padding:10px;justify-items:center}
+ .panel{max-width:800px;padding:14px 20px;display:grid;grid-template-columns:45fr 55fr;column-gap:22px;align-items:start}
+ .tag,h1,.panel h1+p,.panel .controls:first-of-type,#gyro-launch{grid-column:1}
+ h1{font-size:clamp(27px,4.7vw,41px);margin:7px 0}
+ .panel .tag{font-size:10px}
+ .panel h1+p{font-size:12px;margin:4px 0}
+ .panel h1+p+p{grid-column:1;grid-row:4/7}
+ .panel label[for=wad]{grid-column:2;grid-row:1/3;border:none;margin:0;padding:0}
+ .wad-row{grid-column:2;grid-row:3/5;min-width:0;margin:3px 0}
+ .wad-row+p{grid-column:2;grid-row:5/7}
+ #start{grid-column:2;grid-row:7}
+ .controls{font-size:13px;line-height:1.42;margin:4px 0}
+ #gyro-launch{grid-column:1;grid-row:7;margin:12px 0}
+ #note,#progress,#gyro-launch[open]{grid-column:1/-1;grid-row:auto}
+}
+.mast,.wad-row{display:flex;align-items:center;gap:12px;min-width:0}
+.mast{justify-content:space-between}
+#language,.wad-row span:first-child{color:#c8f2f6;border:1px solid #639fa9;background:#152733;line-height:1.2;font-size:14px;padding:8px 11px;min-height:40px}
+.wad-row{position:relative;font-size:14px;min-height:44px;margin:6px 0}
+.wad-row span:first-child{flex:none;display:flex;align-items:center}
+#file-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c5d0d2}
+#wad{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.wad-row:focus-within{outline:2px solid #ffbd94}
+@media(max-height:540px) and (orientation:landscape){.mast{grid-column:1;grid-row:1}.panel h1{grid-row:2}.panel h1+p{grid-row:3}.panel label[for=wad]{align-self:end;margin-bottom:8px}}
+</style>
+<link rel="stylesheet" href="iphone-home.css">
+</head>
+<body>
+<main class="stage">
+<div id="safe-readout" aria-hidden="true"></div>
+<canvas id="canvas" tabindex="0" data-aria="web.surface" aria-label="Glutkern game canvas"></canvas>
+<section id="launch">
+<canvas id="foundry" aria-hidden="true"></canvas>
+<div class="panel">
+<div class="mast"><div class="tag" data-ui="web.tag"></div><button type="button" id="language" data-aria="web.language" aria-label="Change language · Deutsch" lang="de">Deutsch</button></div>
+<h1>GLUTKERN <span>7.1</span></h1>
+<p data-ui="web.modes"></p>
+<p class="controls" data-ui="web.input"></p>
+<label for="wad" data-ui="web.wad">Select your DOOM2.WAD from DOOM II.</label>
+<div class="wad-row"><span data-ui="web.browse">Choose file</span><span id="file-name" data-ui="web.unset">No file selected</span><input id="wad" type="file" accept=".wad,application/octet-stream"></div>
+<p class="controls" data-ui="web.local"></p>
+<button type="button" id="start" disabled data-ui="web.start">Load game</button>
+<details id="gyro-launch"><summary data-ui="web.gyro"></summary>
+ <div id="gyro-options">
+  <div class="row"><button id="gyro-toggle" type="button" aria-pressed="false" data-ui="web.on"></button><button type="button" id="gyro-close" data-ui="web.close"></button></div>
+  <div class="row"><label for="gyro-gain" data-ui="web.gain"></label><input id="gyro-gain" type="range" min="0.4" max="3" step="0.1" value="1.1"><output id="gyro-value" for="gyro-gain">1.1×</output><label><input type="checkbox" id="gyro-invert"> <span data-ui="web.invert"></span></label></div>
+  <p id="gyro-status" role="status" data-ui="web.aim"></p>
+ </div>
+</details>
+<p id="app-status" class="app-status"></p>
+<p id="home-tip" class="home-tip controls" hidden data-ui="web.tip"></p>
+<label class="grafik" for="mobile-graphics"><span data-ui="web.graphics"></span><select id="mobile-graphics"><option value="balanced" data-ui="web.balanced"></option><option value="fast" data-ui="web.fast"></option><option value="sharp" data-ui="web.sharp"></option></select></label>
+<p id="last-session" class="app-status" hidden></p>
+<details id="diag-controls"><summary data-ui="web.log"></summary>
+ <p class="controls" data-ui="web.privacy"></p>
+ <div class="diag-buttons">
+  <button id="diag-save" type="button" data-ui="web.download"></button>
+  <button id="diag-copy" type="button" data-ui="web.copy"></button>
+ </div>
+ <textarea id="diag-text" data-aria="web.copylabel" aria-label="Diagnostic log for copying" rows="6" readonly hidden></textarea>
+ <p id="diag-status" role="status" hidden></p>
+</details>
+<progress id="progress" hidden></progress>
+<p id="note" role="status" hidden></p>
+</div>
+</section>
+<button type="button" id="gyro-menu" hidden data-ui="web.options"></button>
+<section id="graphics-lost" hidden role="alert"><div><strong data-ui="web.lost"></strong><p data-ui="web.recover"></p><button id="restart-web" type="button" data-ui="web.reload"></button></div></section>
+<div id="rotate" data-ui="web.rotate"></div>
+</main>
+<script>
+/* A static, low-resolution industrial skyline. No WAD data on the page. */
+function drawFoundry() {
+ const canvas=document.getElementById('foundry');
+ if(!canvas || document.body.classList.contains('running'))return;
+ const w=canvas.width=Math.ceil(innerWidth/2.5), h=canvas.height=Math.ceil(innerHeight/2.5);
+ const g=canvas.getContext('2d'),x=Math.round(w*(w>h*1.35 ? .73 : .51)),y=Math.round(h*.36);
+ const r=Math.floor(Math.min(w,h)*.15);
+ let state=38;
+ const pr=()=>((state=(state*16807)%2147483647)/2147483647);
+ function box(x,y,w,h,t){g.fillStyle=t;g.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h))}
+ const fire=g.createRadialGradient(x,y,0,x,y,Math.max(1,r*2.7));
+ ['#e54715','#ffb345','#f9531f88','#ff501500'].forEach((col,i)=>fire.addColorStop([0,.36,.51,1][i],col));
+ box(0,0,w,h,fire);
+ for(let i=0;i<130;i++)box(pr()*w,pr()*h*.56,1+pr()*w*.18,pr()*4,'#140c2019');
+ for(let i=-r;i<=r;i++){
+  const a=Math.round(Math.sqrt(r*r-i*i));
+  box(x-a-2,y+i,2*a+4,1,'#ffe8ab');box(x-a,y+i,2*a,1,'#1c1020');
+ }
+ for(let z=0;z<3;z++){
+  let col=['#772d2f','#411c28','#11121d'][z];
+  for(let p=-10;p<w;){
+   const b=6+Math.round(pr()*22),top=h*(.51+z*.13+pr()*.20);
+   box(p,top,b,h,col);box(p+3,top-5,b*.5,6,col);
+   if(pr()<.37){let d=pr()*h*.22;box(p+1,top-d,3,d+1,col);box(p+1,top-d+1,3,1,'#ffb35a')}
+   for(let j=0;j<12;j++)if(pr()<.45)box(p+2+Math.floor(pr()*3)*b/4,top+j*4+2,2,1,pr()<.08?'#85d5f0':'#fd7739');
+   p+=b-1;
+  }
+ }
+ for(let i=0;i<240;i++)box(pr()*w,h*(1-pr()*.67),1,pr()*2,pr()<.7?'#ff8b324a':'#ffd491ae');
+}
+drawFoundry();
+addEventListener('resize',drawFoundry);
+</script>
+<script src="iphone-viewport.js"></script>
+<script src="iphone-stability.js"></script>
+<script src="gyro-input.js"></script>
+<script src="kishi-sample-guard.js"></script>
+<script src="$GODOT_URL"></script>
+<script>
+const config = $GODOT_CONFIG;
+// This small, offline copy is generated from i18n/pairs.gd by sync_web45.py.
+window.GlutLanguage=(()=>{
+ const words=/*web45-begin*/{
+ "web.aborted": [
+  "Letzte Sitzung wurde nicht regulär beendet.",
+  "The last session ended unexpectedly."
+ ],
+ "web.active": [
+  "Gyro aktiv. Rechter Stick und Kishi-Tasten bleiben verfügbar.",
+  "Gyro is on. The right stick and Kishi buttons are still available."
+ ],
+ "web.aim": [
+  "Drehe das iPhone leicht, um fein zu zielen. Der rechte Stick bleibt aktiv.",
+  "Tilt your iPhone slightly to fine-tune your aim. The right stick stays active."
+ ],
+ "web.balanced": [
+  "Ausgewogen",
+  "Balanced"
+ ],
+ "web.browse": [
+  "Datei wählen",
+  "Choose file"
+ ],
+ "web.browser": [
+  "BROWSER · QUERFORMAT",
+  "BROWSER · LANDSCAPE"
+ ],
+ "web.close": [
+  "Schließen",
+  "Close"
+ ],
+ "web.copied": [
+  "Protokoll kopiert.",
+  "Log copied."
+ ],
+ "web.copy": [
+  "Protokoll kopieren",
+  "Copy log"
+ ],
+ "web.copylabel": [
+  "Diagnoseprotokoll zum Kopieren",
+  "Diagnostic log for copying"
+ ],
+ "web.damaged": [
+  "Die WAD-Datei ist beschädigt.",
+  "The WAD file is damaged."
+ ],
+ "web.denied": [
+  "Bewegungszugriff abgelehnt. Du kannst mit dem Kishi weiterspielen.",
+  "Motion access denied. You can keep playing with your Kishi."
+ ],
+ "web.disabled": [
+  "Gyro aus. Du kannst mit dem Kishi weiterspielen.",
+  "Gyro is off. You can keep playing with your Kishi."
+ ],
+ "web.download": [
+  "Protokoll speichern",
+  "Save log"
+ ],
+ "web.elapsed": [
+  "Zuletzt aktiv bei %s.",
+  "Last active at %s."
+ ],
+ "web.ended": [
+  "Spiel wurde beendet.",
+  "The game closed."
+ ],
+ "web.exit": [
+  "Spiel beendet. Lade die Seite für einen Neustart neu.",
+  "Game closed. Reload the page to start again."
+ ],
+ "web.fail": [
+  "Start fehlgeschlagen. Lade die Seite neu.",
+  "The game could not start. Reload the page."
+ ],
+ "web.fast": [
+  "Flüssig",
+  "Performance"
+ ],
+ "web.gain": [
+  "Empfindlichkeit",
+  "Sensitivity"
+ ],
+ "web.graphics": [
+  "Bildschärfe",
+  "Image quality"
+ ],
+ "web.graphicsError": [
+  "Grafikverbindung verloren.",
+  "Graphics connection lost."
+ ],
+ "web.gyro": [
+  "Gyro-Zielen (optional)",
+  "Gyro aiming (optional)"
+ ],
+ "web.home": [
+  "HOME-BILDSCHIRM · WEB-APP",
+  "HOME SCREEN · WEB APP"
+ ],
+ "web.input": [
+  "Links bewegen, rechts zielen. Drücke am Kishi eine Taste. RB antippen wechselt zur letzten Waffe. Halte RB für das Waffenrad.",
+  "Move on the left and aim on the right. Press a button on your Kishi. Tap RB to swap to your last weapon or hold RB for the weapon wheel."
+ ],
+ "web.invalid": [
+  "Wähle eine gültige DOOM2.WAD aus.",
+  "Choose a valid DOOM2.WAD file."
+ ],
+ "web.invert": [
+  "Y-Achse umkehren",
+  "Invert Y"
+ ],
+ "web.iwad": [
+  "Diese Datei ist keine IWAD. Entpacke sie gegebenenfalls zuerst.",
+  "This file is not an IWAD. Extract it first if necessary."
+ ],
+ "web.language": [
+  "Sprache wechseln",
+  "Change language"
+ ],
+ "web.loading": [
+  "Spiel wird geladen …",
+  "Loading game…"
+ ],
+ "web.local": [
+  "Die Datei bleibt auf deinem Gerät. Wähle sie bei jedem Start erneut aus.",
+  "The file stays on this device. Choose it each time you start the game."
+ ],
+ "web.log": [
+  "Diagnoseprotokoll",
+  "Diagnostic log"
+ ],
+ "web.lost": [
+  "Grafikverbindung verloren",
+  "Graphics connection lost"
+ ],
+ "web.missing": [
+  "Der Browser unterstützt WebGL 2 oder die nötige Dekomprimierung nicht. Öffne das Spiel direkt in einer aktuellen Safari-Version.",
+  "This browser lacks WebGL 2 or the required decompression support. Open the game directly in an up-to-date version of Safari."
+ ],
+ "web.modes": [
+  "Kampagne · Endlos · DOOM II · Labore",
+  "Campaign · Endless · DOOM II · Labs"
+ ],
+ "web.module": [
+  "Das Spielmodul konnte nicht geladen werden. Lade die Seite neu.",
+  "The game module could not load. Reload the page."
+ ],
+ "web.motion": [
+  "Bewegungszugriff nicht verfügbar. Öffne das Spiel direkt in Safari.",
+  "Motion access unavailable. Open the game directly in Safari."
+ ],
+ "web.noData": [
+  "Noch keine Sensordaten. Öffne das Spiel in Safari und erlaube den Bewegungszugriff.",
+  "No sensor data yet. Open the game in Safari and allow motion access."
+ ],
+ "web.noGyro": [
+  "Gyro nicht verfügbar. Öffne das Spiel direkt in Safari.",
+  "Gyro unavailable. Open the game directly in Safari."
+ ],
+ "web.off": [
+  "Gyro ausschalten",
+  "Disable gyro"
+ ],
+ "web.on": [
+  "Gyro einschalten",
+  "Enable gyro"
+ ],
+ "web.options": [
+  "Gyro-Optionen",
+  "Gyro options"
+ ],
+ "web.privacy": [
+  "Die Diagnose speichert Bildrate, Gegnerzahl und Arenawechsel lokal. Eingaben, WAD und Spielstände bleiben außen vor.",
+  "The log records frame rate, enemy count and arena changes on this device. It excludes inputs, WAD files and saved games."
+ ],
+ "web.recover": [
+  "Das Spiel pausiert. Lade die Seite neu und wähle deine WAD erneut aus.",
+  "The game is paused. Reload the page and select your WAD again."
+ ],
+ "web.reload": [
+  "Neu laden",
+  "Reload"
+ ],
+ "web.rotate": [
+  "Drehe dein iPhone ins Querformat, um weiterzuspielen.",
+  "Rotate your iPhone to landscape to continue."
+ ],
+ "web.sharp": [
+  "Scharf",
+  "Sharp"
+ ],
+ "web.slow": [
+  "Das Laden dauert etwas länger. Lass den Tab geöffnet.",
+  "Loading is taking longer than usual. Leave this tab open."
+ ],
+ "web.start": [
+  "Spiel laden",
+  "Load game"
+ ],
+ "web.surface": [
+  "Glutkern – Spielfläche",
+  "Glutkern game canvas"
+ ],
+ "web.tag": [
+  "Fanprojekt · iPhone",
+  "Fan project · iPhone"
+ ],
+ "web.timeout": [
+  "Das Spiel reagiert beim Start nicht. Lade die Seite neu.",
+  "The game did not respond during startup. Reload the page."
+ ],
+ "web.tip": [
+  "Ohne Safari-Leisten spielen? Wähle „Teilen“ und „Zum Home-Bildschirm“.",
+  "To play without Safari toolbars, tap Share, then Add to Home Screen."
+ ],
+ "web.unset": [
+  "Keine Datei ausgewählt",
+  "No file selected"
+ ],
+ "web.wad": [
+  "Wähle deine DOOM2.WAD aus DOOM II.",
+  "Select your DOOM2.WAD from DOOM II."
+ ],
+ "web.wait": [
+  "Warte auf den Bewegungssensor …",
+  "Waiting for the motion sensor…"
+ ],
+ "web.wrong": [
+  "Glutkern benötigt die DOOM2.WAD aus DOOM II. Die Datei aus The Ultimate DOOM ist inkompatibel.",
+  "Glutkern requires DOOM2.WAD from DOOM II. The Ultimate DOOM file is incompatible."
+ ]
+}/*web45-end*/;
+ const key='glutkern-language';
+ const toggle=document.getElementById('language');
+ let locale='en',explicit=false;
+ const callbacks=[];
+ const t=id=>words[id]?.[Number(locale==='en')]??('['+id+']');
+ function bind(element,id){
+  if(!element)return;
+  if(element.dataset)element.dataset.ui=id;
+  element.textContent=t(id);
+ }
+ function show(code){
+  locale=code==='de'?'de':'en';
+  document.documentElement.lang=locale;
+  for(const node of document.querySelectorAll?.('[data-ui]')||[])node.textContent=t(node.dataset.ui);
+  for(const node of document.querySelectorAll?.('[data-aria]')||[])node.setAttribute('aria-label',t(node.dataset.aria));
+  if(toggle){
+   toggle.textContent=locale==='de'?'English':'Deutsch';
+   toggle.lang=locale==='de'?'en':'de';
+   toggle.setAttribute('aria-label',t('web.language')+' · '+toggle.textContent);
+  }
+  window.GlutGyro?.refreshLocale?.(locale);
+  callbacks.forEach(fn=>fn());
+ }
+ function setLocale(code){
+  show(code);
+  if(!['de','en'].includes(code))return false;
+  explicit=true;
+  try{window.localStorage.setItem(key,locale);return true;}catch{return false;}
+ }
+ try{
+  const saved=window.localStorage.getItem(key);
+  if(['de','en'].includes(saved)){locale=saved;explicit=true;}
+ }catch{}
+ toggle?.addEventListener('click',()=>setLocale(locale==='en'?'de':'en'));
+ show(locale);
+ return {get locale(){return locale},get explicit(){return explicit},setLocale,bind,t,onChange:fn=>callbacks.push(fn)};
+})();
+const ui45=window.GlutLanguage;
+function refreshBootError(){
+ if(!Array.isArray(window.glutBootError))return;
+ const element=document.getElementById('note');
+ if(element?.dataset)delete element.dataset.ui;
+ if(element)element.textContent=window.glutBootError[Number(ui45.locale==='en')];
+}
+ui45.onChange(refreshBootError);
+const webError=id=>Object.assign(new Error(ui45.t(id)),{uiKey:id});
+
+config.canvasResizePolicy=0; // display fills the viewport; HUD uses measured safe insets
+config.ensureCrossOriginIsolationHeaders=false;
+const canvas=document.querySelector('#canvas'), start=document.querySelector('#start'),
+      meter=document.querySelector('#progress'), note=document.querySelector('#note'),
+      wad=document.querySelector('#wad');
+const quality=document.getElementById('mobile-graphics');
+const isMobile=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
+let store=null;
+try{store=window.localStorage;}catch{}
+const diag=window.GlutIPhoneStability.create(store);
+window.GlutGameLog={sample:(...args)=>diag.sample(...args),arena:(...args)=>diag.arena(...args)};
+const diagText=document.getElementById('diag-text');
+const diagStatus=document.getElementById('diag-status');
+document.getElementById('diag-save').addEventListener('click',()=>{
+ const url=URL.createObjectURL(new Blob([diag.export()],{type:'application/json'}));
+ const a=document.createElement('a');
+ a.href=url;a.download='glutkern-iphone-diagnose.json';a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),2000);
+});
+document.getElementById('diag-copy').addEventListener('click',async ()=>{
+ const data=diag.export();
+ try{
+  await navigator.clipboard.writeText(data);
+  ui45.bind(diagStatus,'web.copied');diagStatus.hidden=false;
+ }catch{
+  diagText.value=data;diagText.hidden=false;diagText.select();
+ }
+});
+
+const prevSession=document.getElementById('last-session');
+prevSession.textContent=diag.notice();
+ui45.onChange(()=>{prevSession.textContent=diag.notice()});
+prevSession.hidden=!prevSession.textContent;
+try{quality.value=store?.getItem('glutkern-graphics')||(isMobile?'balanced':'sharp');}
+catch{quality.value=isMobile?'balanced':'sharp';}
+if(!['sharp','balanced','fast'].includes(quality.value))quality.value=isMobile?'balanced':'sharp';
+quality.addEventListener('change',()=>{
+ try{store?.setItem('glutkern-graphics',quality.value);}catch{}
+ scheduleFit();
+});
+const safeReadout=document.getElementById('safe-readout');
+const appStatus=document.getElementById('app-status');
+const homeTip=document.getElementById('home-tip');
+const standalone=matchMedia('(display-mode: standalone)').matches ||
+  matchMedia('(display-mode: fullscreen)').matches || navigator.standalone===true;
+ui45.bind(appStatus,standalone?'web.home':'web.browser');
+homeTip.hidden=standalone||!matchMedia('(pointer: coarse)').matches;
+document.documentElement.classList.toggle('home-installed',standalone);
+window.GlutViewport={left:0,top:0,right:0,bottom:0,serial:0};
+let resizeFrame=0;
+const fitCanvas=()=>{
+ resizeFrame=0;
+ const box=canvas.parentElement.getBoundingClientRect();
+ const css=getComputedStyle(safeReadout);
+ const g=window.GlutIPhoneViewport.measure(box.width,box.height,window.devicePixelRatio,
+   [css.paddingLeft,css.paddingTop,css.paddingRight,css.paddingBottom].map(parseFloat),quality.value);
+ const out=window.GlutViewport;
+ if(out.left!==g.left||out.top!==g.top||out.right!==g.right||out.bottom!==g.bottom||
+    canvas.width!==g.w||canvas.height!==g.h){
+   Object.assign(out,g,{serial:out.serial+1});
+ }
+ if(canvas.width!==g.w)canvas.width=g.w;
+ if(canvas.height!==g.h)canvas.height=g.h;
+ // Rotation into the portrait warning must not leave the arena running.
+ if(window.GlutVisibility&&window.glutMainReady&&box.height>box.width&&matchMedia('(pointer: coarse)').matches)
+   window.GlutVisibility.pending=true;
+};
+const scheduleFit=()=>{if(!resizeFrame)resizeFrame=requestAnimationFrame(fitCanvas);};
+new ResizeObserver(scheduleFit).observe(canvas.parentElement);
+addEventListener('resize',scheduleFit,{passive:true});
+addEventListener('pageshow',scheduleFit,{passive:true});
+window.visualViewport?.addEventListener('resize',scheduleFit,{passive:true});
+fitCanvas();
+document.addEventListener('contextmenu',e=>{if(e.target===canvas)e.preventDefault()});
+let started=false;
+wad.addEventListener('change',()=>{
+ const name=document.getElementById('file-name');
+ if(name&&wad.files[0]?.name){
+  delete name.dataset.ui;
+  name.textContent=wad.files[0].name;
+ }else ui45.bind(name,'web.unset');
+ start.disabled=wad.files.length===0;note.hidden=true;});
+async function validateWad(file){
+ if(!file||file.size<12||file.size>32*1024*1024)throw webError('web.invalid');
+ const bytes=await file.arrayBuffer(), view=new DataView(bytes);
+ if(view.getUint32(0)!==0x49574144)throw webError('web.iwad');
+ const count=view.getUint32(4,true), offset=view.getUint32(8,true);
+ if(count<1||count>30000||offset<12||offset+16*count>bytes.byteLength)
+   throw webError('web.damaged');
+ const names=new Set();
+ const read=new Uint8Array(bytes);
+ for(let i=0;i<count;i++){
+   const k=offset+16*i+8;
+   names.add(String.fromCharCode(...read.subarray(k,k+8)).replaceAll('\0','').toUpperCase());
+ }
+ if(!['MAP01','MAP15','MAP30','SHT2A0'].every(k=>names.has(k)))
+   throw webError('web.wrong');
+ return bytes;
+}
+async function confirmBoot(){
+ const until=performance.now()+45000;
+ while(!window.glutMainReady&&performance.now()<until){
+   if(window.glutBootError)throw webError('web.wrong');
+   await new Promise(resolve=>setTimeout(resolve,80));
+ }
+ if(!window.glutMainReady)throw webError('web.timeout');
+}
+window.GlutVisibility={pending:false};
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&window.glutMainReady){
+   window.GlutVisibility.pending=true;
+   canvas.blur();
+ }
+});
+let contextLost=false;
+document.getElementById('restart-web').addEventListener('click',()=>window.location.reload());
+canvas.addEventListener('webglcontextlost',()=>{
+ if(!window.glutMainReady)return;
+ contextLost=true;
+ diag.mark('context-lost');
+ window.GlutVisibility.pending=true;
+ window.GlutGyro.setRunning(false);
+ document.getElementById('graphics-lost').hidden=false;
+});
+const sessionVisibility=()=>{
+ if(!window.glutMainReady||contextLost)return;
+ diag.mark(document.hidden?'background':'running');
+};
+document.addEventListener('visibilitychange',sessionVisibility);
+addEventListener('pagehide',()=>{if(!contextLost)diag.mark('closed');},{passive:true});
+setInterval(()=>{if(!document.hidden)diag.pulse();},10000);
+start.addEventListener('click',async ()=>{
+ if(started)return;
+ started=true;window.glutBootError='';start.disabled=true;wad.disabled=true;meter.hidden=false;note.hidden=false;
+ ui45.bind(note,'web.loading');
+ let watchdog=setTimeout(()=>{if(!document.body.classList.contains('running'))ui45.bind(note,'web.slow')},30000);
+ try{
+  if(Engine.getMissingFeatures({threads:false}).length)
+    throw webError('web.missing');
+  const file=await validateWad(wad.files[0]);
+  const engine=new Engine(config);
+  window.glutMainReady=false;
+  window.glutBootError='';
+  await engine.preloadFile(file,'/glut-user.wad');
+  await engine.startGame({canvas,onExit:()=>{if(!contextLost)diag.mark('engine-exit');document.body.classList.remove('running');window.GlutGyro.setRunning(false);ui45.bind(note,'web.exit')},onProgress:(done,total)=>{
+    if(total>0&&done<=total){meter.max=total;meter.value=done;}else meter.removeAttribute('value');
+  }});
+  await confirmBoot();
+  document.body.classList.add('running');
+  diag.start(quality.value,standalone?'home':'browser');
+  window.GlutGyro.setRunning(true);
+  canvas.focus({preventScroll:true});
+  // Confirm the project reached its actual main scene; the loader can resolve first.
+  window.glutBootRequested=true;
+ }catch(error){
+  console.error(error);
+  ui45.bind(note,error?.uiKey||'web.fail');refreshBootError();
+  started=false;start.disabled=wad.files.length===0;wad.disabled=false;meter.hidden=true;
+ }finally{clearTimeout(watchdog)}
+});
+</script>
+</body>
+</html>

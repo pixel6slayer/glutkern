@@ -1,0 +1,5 @@
+{
+  "offset": 80531,
+  "old": "true",
+  "new": "!(/AppleWebKit/.test(navigator.userAgent)&&!/(Chrome|Chromium|Android|Edg\\/)/.test(navigator.userAgent))"
+}

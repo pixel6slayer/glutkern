@@ -1,0 +1,31 @@
+:root {
+ --cut-left: env(safe-area-inset-left, 0px);
+ --cut-top: env(safe-area-inset-top, 0px);
+ --cut-right: env(safe-area-inset-right, 0px);
+ --cut-bottom: env(safe-area-inset-bottom, 0px);
+}
+[hidden]{display:none!important}
+.stage{inset:0}
+#safe-readout{position:absolute;inset:0;visibility:hidden;pointer-events:none;
+ padding:var(--cut-top) var(--cut-right) var(--cut-bottom) var(--cut-left)}
+#launch{padding:max(12px,var(--cut-top)) max(12px,var(--cut-right)) max(12px,var(--cut-bottom)) max(12px,var(--cut-left))}
+#gyro-menu{top:calc(var(--cut-top) + 3px);right:calc(var(--cut-right) + 4px)}
+#gyro-options.floating{right:calc(var(--cut-right) + 4px);top:calc(var(--cut-top) + 49px);
+ max-width:min(360px,calc(100% - var(--cut-left) - var(--cut-right) - 8px))}
+#rotate{padding:max(16px,var(--cut-top)) max(16px,var(--cut-right)) max(16px,var(--cut-bottom)) max(16px,var(--cut-left))}
+.app-status{font:650 12px ui-monospace,monospace;color:#85dcea;margin-bottom:6px;min-height:1em}
+.home-tip{margin:0;color:#d4dde2}
+@media (max-height:540px) and (orientation:landscape) {
+ #launch{padding:calc(var(--cut-top) + 8px) calc(var(--cut-right) + 8px) calc(var(--cut-bottom) + 8px) calc(var(--cut-left) + 8px)}
+ .panel .home-tip{grid-column:1/-1;font-size:12px}
+}
+.grafik{display:flex;align-items:center;gap:8px;margin:6px 0;color:#c5d0d2;font-size:13px}
+.grafik select{background:#182b36;color:#eff8f8;border:1px solid #6b90a0;border-radius:4px;padding:4px 8px;min-height:32px;font-size:16px}
+#last-session{margin:4px 0;grid-column:1/-1}
+#graphics-lost{display:grid;place-items:center;position:absolute;inset:0;z-index:20;background:#080e16eb;padding:max(20px,var(--cut-top)) max(20px,var(--cut-right)) max(20px,var(--cut-bottom)) max(20px,var(--cut-left));text-align:center}
+@media (max-height:540px) and (orientation:landscape){.panel .grafik{grid-column:1/-1}}
+#diag-controls{grid-column:1/-1;color:#92d8e6;font-size:13px}
+#diag-controls summary{cursor:pointer}
+.diag-buttons{display:flex;gap:6px;flex-wrap:wrap}
+.diag-buttons button{padding:5px 10px;font-size:13px;min-height:33px;background:#192934;border-color:#7896a4}
+#diag-text{width:100%;margin-top:5px}

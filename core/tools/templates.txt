@@ -1,0 +1,8 @@
+4.8-stable
+https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz
+bytes 1351038273
+sha256:b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
+sha512:1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307
+https://github.com/godotengine/godot-builds/releases/download/4.8-stable/SHA512-SUMS.txt
+sha256:e569114d7006b63d3c95b1a6bd14afa81c71d01c35612454b45c88d66d8a7d61
+Both hashes checked before opening the TPZ. No template archive included.
