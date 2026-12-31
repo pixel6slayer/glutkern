@@ -1,0 +1,48 @@
+name: Import verified Core source
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: core-source-import
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: main
+      - name: Verify the reviewed archive and extract
+        run: |
+          echo '91457117f4ab1532a5dcf07fefb5e63cba62abf6f1c7e4b6808d38b6020e4365  Glutkern-7.1-Core-Source.zip' | sha256sum -c -
+          python3 - <<'PY'
+          import pathlib, stat, zipfile
+          allowed = {'core', 'patches', 'docs', 'LICENSE-MIT.txt', 'LICENSE-SCOPE.md'}
+          root = pathlib.Path.cwd()
+          with zipfile.ZipFile('Glutkern-7.1-Core-Source.zip') as archive:
+              assert archive.testzip() is None
+              for item in archive.infolist():
+                  p = pathlib.PurePosixPath(item.filename)
+                  assert not p.is_absolute() and '..' not in p.parts and p.parts[0] in allowed
+                  assert not item.is_dir() and stat.S_ISREG(item.external_attr >> 16)
+                  target = root.joinpath(*p.parts)
+                  assert target.resolve().is_relative_to(root)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  data = archive.read(item)
+                  if target.exists():
+                      assert target.is_file() and target.read_bytes() == data, 'Refusing to overwrite changed source'
+                  else:
+                      target.write_bytes(data)
+                      target.chmod((item.external_attr >> 16) & 0o777)
+          PY
+      - name: Commit only reviewed source files
+        run: |
+          git config user.name "Pixel Slayer"
+          git config user.email "375975463+pixel6slayer@users.noreply.github.com"
+          git add -- core patches docs LICENSE-MIT.txt LICENSE-SCOPE.md
+          if git diff --cached --quiet; then echo 'Source already present'; else
+            git commit -m "Import verified Core 7.1 developer source"
+            git push origin HEAD:main
+          fi
